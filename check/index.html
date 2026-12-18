@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sori · sound check</title>
+<style>
+@font-face{font-family:'Wanted Sans';src:url(../WantedSansVariable.woff2) format('woff2');font-weight:100 900}
+body{margin:0;background:#0D0D0D;color:#F4F3EF;font-family:'Wanted Sans',system-ui,sans-serif;padding:28px 20px 120px}
+h1{font-weight:400;font-size:28px;margin:0 0 6px}p{color:#A3A3A3;margin:0 0 24px;max-width:520px;line-height:1.45}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:900px}
+.c{background:#1A1A1A;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.c b{font-size:44px;font-weight:500;line-height:1}.c span{color:#A3A3A3;font-size:14px}
+.row{display:flex;gap:8px;width:100%}
+button{font:inherit;border:0;border-radius:999px;height:40px;padding:0 16px;cursor:pointer}
+.play{background:#F4F3EF;color:#0D0D0D;flex:1}.flag{background:#2E2E2E;color:#F4F3EF}
+.c.bad{outline:3px solid #F0412E}.c.bad .flag{background:#F0412E}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#0D0D0D;border-top:1px solid #2E2E2E;padding:14px 20px;display:flex;gap:12px;align-items:center}
+.bar button{background:#F45FCB;color:#0D0D0D}
+</style></head><body>
+<h1>Sound check</h1>
+<p>Tap Play for each letter. If what you hear doesn't sound like the letter, tap "Wrong". At the end, tap "Copy my list" and paste it to Claude.</p>
+<div class="grid" id="g"></div>
+<div class="bar"><span id="n">Nothing flagged yet</span><button id="copy">Copy my list</button></div>
+<script>
+const LIST=[['ㄱ','가'],['ㅋ','카'],['ㄲ','까'],['ㄴ','나'],['ㄷ','다'],['ㅌ','타'],['ㄸ','따'],['ㄹ','라'],['ㅁ','마'],['ㅂ','바'],['ㅍ','파'],['ㅃ','빠'],['ㅅ','사'],['ㅆ','싸'],['ㅈ','자'],['ㅊ','차'],['ㅉ','짜'],['ㅇ','아'],['ㅎ','하'],['ㅏ','아'],['ㅣ','이'],['ㅗ','오'],['ㅜ','우'],['ㅓ','어'],['ㅡ','으'],['ㅐ','애'],['ㅔ','에'],['ㅑ','야'],['ㅕ','여'],['ㅛ','요'],['ㅠ','유'],['final ㄱ','각'],['final ㄴ','간'],['final ㄷ','갇'],['final ㄹ','갈'],['final ㅁ','감'],['final ㅂ','갑'],['final ㅇ','강']];
+let ix=null,ctx=null;const bufs={};const bad=new Set();
+fetch('../voice/index.json').then(r=>r.json()).then(j=>ix=j.normal);
+async function buf(f){if(!bufs[f])bufs[f]=fetch('../voice/'+f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>ctx.decodeAudioData(a,ok,no)));return bufs[f]}
+async function play(t){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')await ctx.resume();const e=ix&&ix[t];if(!e)return;const b=await buf(e[0]);const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0,e[1],e[2])}
+const g=document.getElementById('g');
+LIST.forEach(([ch,t])=>{const c=document.createElement('div');c.className='c';c.innerHTML=`<b lang="ko">${ch.replace('final ','')}</b><span>${ch.startsWith('final')?'as a final, in '+t:'says '+t}</span><div class="row"><button class="play">Play</button><button class="flag">Wrong</button></div>`;
+c.querySelector('.play').onclick=()=>play(t);c.querySelector('.flag').onclick=()=>{const k=ch+' ('+t+')';bad.has(k)?bad.delete(k):bad.add(k);c.classList.toggle('bad');document.getElementById('n').textContent=bad.size?bad.size+' flagged':'Nothing flagged yet'};g.appendChild(c)});
+document.getElementById('copy').onclick=async()=>{const txt=bad.size?'Sounds that are wrong: '+[...bad].join(', '):'All sounds are right';try{await navigator.clipboard.writeText(txt);document.getElementById('n').textContent='Copied. Paste it to Claude.'}catch(e){prompt('Copy this:',txt)}};
+</script></body></html>

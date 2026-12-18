@@ -1227,7 +1227,7 @@ function cardEar(card) {
   if (!card.options) card.options = card.fixed ? shuffle(card.pool) : choicesFor(card.ch, card.pool, count);
   const options = card.options;
   const vowelsKnown = card.pool.filter(isVowel);
-  if (!card.speech) card.speech = isVowel(card.ch) ? spoken(card.ch) : syllable(card.ch, pick(vowelsKnown.length ? vowelsKnown : ['ㅏ']));
+  if (!card.speech) card.speech = spoken(card.ch);
   const speech = card.speech;
   const root = lessonFrame(card, recordHTML, 'Tap the record to hear it again',
     `<p class="ask">Which one did you hear?</p><div class="answers">${options.map((ch, i) => `<button class="tile" data-ch="${ch}" aria-label="${ch}"><kbd>${i + 1}</kbd>${shapeHTML(ch)}</button>`).join('')}</div>`,
