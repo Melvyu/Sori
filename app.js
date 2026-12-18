@@ -222,7 +222,8 @@ const audio = {
       const files = new Set([...Object.values(this.voice || {}), ...Object.values(this.voiceSlow || {})].map(v => v[0]));
       const unlock = () => { try { this.actx = this.actx || new (window.AudioContext || window.webkitAudioContext)(); if (this.actx.state === 'suspended') this.actx.resume(); } catch (e) { /* no Web Audio */ } };
       addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
-      for (const f of files) this.fetchBuffer(f);
+      /* Normal clips load in the background; slow ones only when Slow is on. */
+      for (const f of files) if (f.startsWith('n') || store.state.slow) this.fetchBuffer(f);
     } catch (e) { this.voice = null; }
   },
   fetchBuffer(file) {
@@ -230,8 +231,9 @@ const audio = {
     return this.buffers[file];
   },
   async playRecorded(text, rate) {
-    const slow = rate < 0.95 && this.voiceSlow && this.voiceSlow[text];
-    const entry = slow || (this.voice && this.voice[text]); if (!entry) return false;
+    const find = map => map && (map[text] || map[text.trim()] || map[text.trim().replace(/[.!?]+$/, '')] || map[text.trim() + '.']);
+    const slow = rate < 0.95 && find(this.voiceSlow);
+    const entry = slow || find(this.voice); if (!entry) return false;
     try {
       this.actx = this.actx || new (window.AudioContext || window.webkitAudioContext)();
       if (this.actx.state === 'suspended') await this.actx.resume();
