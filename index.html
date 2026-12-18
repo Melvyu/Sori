@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Sori is a personal app for learning Korean, starting with the Hangul alphabet. You do a short daily session of listening, reading and handwriting drills, with reviews spaced over days. It looks like a bold poster: dark ground, coloured record-style discs for consonants and bars for vowels. Korean learning app, Hangul trainer, spaced repetition.">
+<link rel="stylesheet" href="app.css">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sori">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Sori</title>
+</head>
+<body>
+<div id="boot" aria-label="Loading Sori">
+  <div class="bloom">
+    <i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="ring r4"></i>
+    <i class="b-disc"></i><i class="b-label"></i><i class="b-bar"></i>
+  </div>
+  <p class="b-name"><span lang="ko">소리</span> Sori</p>
+  <p class="b-note" id="bootNote">Getting today ready</p>
+</div>
+<div id="app" hidden></div>
+<script src="standalone.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
