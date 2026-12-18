@@ -197,7 +197,8 @@ const audio = {
     const rate = speed || (store.state.slow || store.state.gentle === dateKey() ? 0.8 : 1);
     document.querySelectorAll('.record').forEach(r => r.classList.add('spin'));
     try {
-      if (this.clips[text]) {
+      if (await this.playRecorded(text, rate)) { /* played a recorded clip */ }
+      else if (this.clips[text]) {
         await new Promise(resolve => { const el = this.clips[text]; el.currentTime = 0; el.playbackRate = rate; el.onended = el.onerror = resolve; const p = el.play(); if (p) p.catch(resolve); setTimeout(resolve, 6000); });
       } else if (this.koVoice) {
         await new Promise(resolve => {
@@ -208,6 +209,41 @@ const audio = {
     } catch (e) { /* stopped or refused: carry on silently */ }
     this.lastKorean = Date.now();
     document.querySelectorAll('.record').forEach(r => r.classList.remove('spin'));
+  },
+
+  /* Recorded voices: a few sound files, each holding many clips back to back.
+     voice/index.json maps each Korean text to [file, start, length] (and a slower take under "slow").
+     Played through Web Audio so a clip starts the instant it is tapped and sounds the same every time. */
+  voice: null, voiceSlow: null, actx: null, buffers: {},
+  async loadVoice() {
+    try {
+      const r = await fetch('voice/index.json', { cache: 'no-cache' }); if (!r.ok) return;
+      const j = await r.json(); this.voice = j.normal || null; this.voiceSlow = j.slow || null;
+      const files = new Set([...Object.values(this.voice || {}), ...Object.values(this.voiceSlow || {})].map(v => v[0]));
+      const unlock = () => { try { this.actx = this.actx || new (window.AudioContext || window.webkitAudioContext)(); if (this.actx.state === 'suspended') this.actx.resume(); } catch (e) { /* no Web Audio */ } };
+      addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
+      for (const f of files) this.fetchBuffer(f);
+    } catch (e) { this.voice = null; }
+  },
+  fetchBuffer(file) {
+    if (!this.buffers[file]) this.buffers[file] = fetch('voice/' + file).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+    return this.buffers[file];
+  },
+  async playRecorded(text, rate) {
+    const slow = rate < 0.95 && this.voiceSlow && this.voiceSlow[text];
+    const entry = slow || (this.voice && this.voice[text]); if (!entry) return false;
+    try {
+      this.actx = this.actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (this.actx.state === 'suspended') await this.actx.resume();
+      const key = 'decoded:' + entry[0];
+      if (!this.buffers[key]) this.buffers[key] = this.fetchBuffer(entry[0]).then(ab => ab ? new Promise((ok, no) => this.actx.decodeAudioData(ab.slice(0), ok, no)) : null);
+      const buf = await this.buffers[key]; if (!buf) return false;
+      if (this.current) { try { this.current.stop(); } catch (e) { /* already ended */ } }
+      const src = this.actx.createBufferSource(); src.buffer = buf; src.connect(this.actx.destination);
+      this.current = src;
+      await new Promise(resolve => { src.onended = resolve; src.start(0, entry[1], entry[2]); setTimeout(resolve, entry[2] * 1000 + 300); });
+      return true;
+    } catch (e) { return false; }
   },
 
   /* Speech to text, where this device offers it. Used to check what you said, never to grade you. */
@@ -1563,7 +1599,7 @@ addEventListener('online', () => { const el = document.querySelector('.net-mark'
   const started = Date.now();
   /* Wait for saved progress, but never hold the screen for more than a few seconds. */
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  audio.init(); audio.loadSfx(); audio.findVoice(); audio.initMic();
+  audio.init(); audio.loadSfx(); audio.findVoice(); audio.initMic(); audio.loadVoice();
   try { speechSynthesis.addEventListener('voiceschanged', () => audio.findVoice()); } catch (e) { /* no device voices */ }
   await Promise.race([store.connect().then(() => { renderSyncMark(); watchSharedSession(); }), wait(7000)]);
   await wait(Math.max(0, 1900 - (Date.now() - started)));
