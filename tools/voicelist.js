@@ -1,0 +1,16 @@
+const fs=require('fs'),vm=require('vm');
+const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync('app/data.js','utf8')+';this.D={LETTERS,DAYS,CHANGES,FINALS,FINAL_READS,INITIALS,MEDIALS,WORD_DAYS,SCENES,GRAMMAR}',ctx);
+const D=ctx.D, set=new Set();
+const syl=(c,v,f=0)=>String.fromCharCode(0xAC00+D.INITIALS.indexOf(c)*588+D.MEDIALS.indexOf(v)*28+f);
+const cons=Object.keys(D.LETTERS).filter(c=>D.LETTERS[c].kind!=='vowel'&&D.INITIALS.includes(c));
+const vows=Object.keys(D.LETTERS).filter(c=>D.LETTERS[c].kind==='vowel');
+for(const c of cons)for(const v of vows)set.add(syl(c,v));
+for(const v of vows)set.add(syl('ㅇ',v));
+for(const c of D.INITIALS)for(const f of D.FINALS)set.add(syl(c,'ㅏ',f.idx));
+const hasKo=s=>/[\uAC00-\uD7A3]/.test(s);
+const walk=(o,k)=>{ if(typeof o==='string'){ if(hasKo(o)&&!/[a-zA-Z]/.test(o)&&!o.includes(' / '))set.add(o.trim()); } else if(Array.isArray(o))o.forEach(x=>walk(x)); else if(o&&typeof o==='object')for(const [kk,v] of Object.entries(o)) if(!['hero','title','note','foot','buildFoot','situation','sound'].includes(kk)) walk(v,kk); };
+['DAYS','CHANGES','FINALS','FINAL_READS','WORD_DAYS','SCENES'].forEach(k=>walk(D[k]));
+const list=[...set].filter(s=>s&&!/^[ㄱ-ㅣ]+$/.test(s));
+fs.writeFileSync('voice-list.json',JSON.stringify(list,null,0));
+console.log(list.length,'clips',list.join('').length,'characters');
+console.log(list.slice(-15).join(' | '));
