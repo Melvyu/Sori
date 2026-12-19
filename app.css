@@ -526,3 +526,11 @@ body:has(.lesson) .sync-mark { display: none; }
   .d-word { font-size: calc(104 * var(--u) * var(--fit, 1)); }
 }
 .sync-code { height: 40px; min-width: 0; width: 180px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; font-size: 15px; }
+
+/* ---------- iPhone: keep everything below the clock and notch ---------- */
+.screen:not(.lesson) { padding-top: env(safe-area-inset-top); }
+.l-top { padding-top: max(18px, calc(env(safe-area-inset-top) + 8px)); }
+@media (max-width: 760px) {
+  .l-top { padding-top: max(10px, calc(env(safe-area-inset-top) + 6px)); }
+  .close { width: 52px; height: 52px; }
+}
